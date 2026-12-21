@@ -8,7 +8,7 @@ TripPlanner lets a user book a whole trip in one go: **a flight, a hotel and a r
 - Search a trip: combined flight + hotel + car offers for a destination and dates
 - Book a trip: reserve all three and pay, with live step-by-step status
 - Cancel a trip: cancel a confirmed booking and get a refund
-- User accounts: register and log in
+- User accounts: register and log in (proof of concept)
 - Provider services are stubs written by the team (sample offers, can simulate slow or failing providers)
 
 **Out of scope**
@@ -68,12 +68,8 @@ TripPlanner lets a user book a whole trip in one go: **a flight, a hotel and a r
 - [ ] The cancellation progress is shown step by step, like the booking
 - [ ] Only the owner of the booking can cancel it, and only once
 
-### US-6 Register and log in
-**As a** traveller, **I want to** create an account and log in, **so that** only I can see and change my bookings.
-
-**Acceptance criteria**
-- [ ] Search works without logging in; booking and cancelling need a login
-- [ ] A user cannot see or change another user's booking
+### Other flows (proof of concept)
+Register and log in, "My trips" and the admin bookings view are built as a proof of concept: they work end to end with minimal screens. Booking and cancelling need a logged-in user; search does not.
 
 ## 4. Definition of Done
 
@@ -97,6 +93,16 @@ TripPlanner lets a user book a whole trip in one go: **a flight, a hotel and a r
 - [ ] The demo script is ready and rehearsed by this assignment's speaker
 - [ ] The free-tier usage table is up to date
 - [ ] Peer reviews are submitted
+
+### What "done" means in each assignment
+
+| Assignment | Done when |
+|---|---|
+| A1 Foundations | `make up` runs the main flow locally; the public URL works; a stopped service gives a clear error, not a blank page; a changed OpenAPI file fails the contract test; no service reads another's database |
+| A2 Data and messaging | The saga finishes after a consumer restart with no duplicate effect; a duplicate message has one effect; a failing step runs compensation and the UI shows it; the cache has no stampede; the search index can be rebuilt from events |
+| A3 Platform and GitOps | The local cluster is recreated from code; manual changes are reverted by GitOps; a bad release is stopped by the readiness probe; a merge to main updates the online version shown in the UI |
+| A4 Observability and resilience | Any request can be traced through logs, traces and metrics in one minute; injected latency opens the circuit breaker and the UI degrades; stopping Kafka loses no message; every alert has a runbook |
+| A5 Security, scale, cost | Requests with no token or another user's token are rejected (tested in CI); a fake secret or vulnerable image blocks the merge; the load test is repeatable with one command; the demo starts from a clean state |
 
 ## 5. Board setup
 
