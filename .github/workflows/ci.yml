@@ -1,0 +1,153 @@
+name: TripPlanner CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+
+jobs:
+  backend:
+    name: Backend - ${{ matrix.service }}
+    runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - gateway
+          - auth
+          - trips
+          - flights
+          - hotels
+          - cars
+          - payments
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Validate backend
+        working-directory: services/${{ matrix.service }}
+        run: |
+          if [ ! -f package.json ]; then
+            echo "::warning::Backend application not implemented yet"
+            exit 0
+          fi
+
+          npm ci
+          npm run lint
+          npm test -- --runInBand
+          npm run build
+
+  frontend:
+    name: Frontend CI
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Validate frontend
+        working-directory: frontend
+        run: |
+          if [ ! -f package.json ]; then
+            echo "::warning::Frontend application not implemented yet"
+            exit 0
+          fi
+
+          npm ci
+          npm run lint
+          npm run build
+
+  infrastructure:
+    name: Docker Compose Smoke Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate Docker configuration
+        run: make config
+
+      - name: Build and start containers
+        run: make up
+
+      - name: Check running containers
+        run: |
+          running=$(docker compose --env-file .env.example ps \
+            --status running --services)
+
+          for service in postgres frontend gateway auth trips flights hotels cars payments; do
+            echo "$running" | grep -Fxq "$service" || {
+              echo "Container $service is not running"
+              exit 1
+            }
+          done
+
+      - name: Check PostgreSQL
+        run: |
+          docker compose --env-file .env.example exec -T postgres \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "SELECT 1;"
+
+      - name: Check API response
+        if: ${{ hashFiles('services/gateway/package.json') != '' }}
+        run: |
+          curl --fail --retry 10 --retry-all-errors \
+            --retry-delay 2 --max-time 5 \
+            http://127.0.0.1:3000/health
+
+      - name: Report pending API validation
+        if: ${{ hashFiles('services/gateway/package.json') == '' }}
+        run: |
+          echo "::warning::HTTP smoke test pending API implementation"
+
+      - name: Display logs on failure
+        if: failure()
+        run: docker compose --env-file .env.example logs --no-color
+
+      - name: Stop containers
+        if: always()
+        run: make down
+
+  ci-gate:
+    name: CI Gate
+    runs-on: ubuntu-24.04
+    needs:
+      - backend
+      - frontend
+      - infrastructure
+    if: always()
+
+    steps:
+      - name: Verify all checks
+        run: |
+          if [ "${{ needs.backend.result }}" != "success" ] || \
+             [ "${{ needs.frontend.result }}" != "success" ] || \
+             [ "${{ needs.infrastructure.result }}" != "success" ]; then
+            echo "CI checks failed"
+            exit 1
+          fi
+
+          echo "All applicable CI checks passed"
