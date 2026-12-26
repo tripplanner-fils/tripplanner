@@ -36,8 +36,9 @@ For Windows users using Ubuntu through WSL:
 | Payments Service | Node.js 24 / NestJS | 3006 |
 | PostgreSQL | PostgreSQL 17 | 5432 |
 
-Only the frontend and API Gateway ports are exposed
-to the host machine.
+Only the frontend, API Gateway and PostgreSQL (5432, local machine only)
+ports are exposed to the host machine. PostgreSQL is exposed so services
+can be run with `npm run start:dev` during development.
 
 ### Available Commands
 
