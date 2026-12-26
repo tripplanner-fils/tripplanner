@@ -78,3 +78,53 @@ respective development teams.
 
 Application databases, database schemas and HTTP connectivity
 will be configured and validated during application development.
+
+## Continuous Integration (CI)
+
+TripPlanner uses GitHub Actions for automated code validation.
+
+The CI pipeline runs on every pull request and on pushes to
+the main branch.
+
+### Backend Requirements
+
+Each NestJS service must provide:
+
+- package.json
+- package-lock.json
+- npm run lint
+- npm test
+- npm run build
+- GET /health endpoint
+
+### Frontend Requirements
+
+The Vue application must provide:
+
+- package.json
+- package-lock.json
+- npm run lint
+- npm run build
+
+### Docker Integration
+
+- Each application must run inside its dedicated container.
+- Applications must respect the ports defined in docker-compose.yml.
+- Services must communicate using Docker service names.
+- Each microservice must access only its own application database.
+- Credentials and local .env files must not be committed.
+
+### CI Quality Gate
+
+The pipeline includes:
+
+- Backend linting, unit testing and build.
+- Frontend linting and build.
+- Docker Compose startup validation.
+- PostgreSQL connectivity verification.
+- API health checks.
+
+All mandatory CI checks must pass before merging into main.
+
+Application-level checks will be progressively enabled
+as the backend and frontend implementations become available.
