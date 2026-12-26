@@ -50,7 +50,7 @@ jobs:
 
           npm ci
           npm run lint
-          npm test -- --runInBand
+          npm test
           npm run build
 
   frontend:
